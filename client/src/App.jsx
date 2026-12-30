@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import LoginPage from './pages/LoginPage.jsx'
 import RegisterPage from './pages/RegisterPage.jsx'
+import InterviewRoomPage from './pages/InterviewRoomPage.jsx'
 
 const features = [
   { number: '01', title: 'A shared space to think', description: 'Work through the problem side by side, with every idea in sync.', icon: '↗' },
@@ -12,6 +13,7 @@ function App() {
   const [path, setPath] = useState(window.location.pathname)
   const [authUser, setAuthUser] = useState(null)
   const [authChecked, setAuthChecked] = useState(false)
+  const [returnTo, setReturnTo] = useState('/')
   const [creatingRoom, setCreatingRoom] = useState(false)
   const [joiningRoom, setJoiningRoom] = useState(false)
   const [createError, setCreateError] = useState('')
@@ -44,11 +46,13 @@ function App() {
   function navigate(nextPath) {
     window.history.pushState({}, '', nextPath)
     setPath(nextPath)
+    window.scrollTo(0, 0)
   }
 
   function handleAuthenticated(user) {
     setAuthUser(user)
-    navigate('/')
+    navigate(returnTo)
+    setReturnTo('/')
   }
 
   async function handleLogout() {
@@ -113,11 +117,35 @@ function App() {
       const result = await response.json()
       if (!response.ok) throw new Error(result.message || 'Could not join the room.')
       setJoinedRoom(result.room)
+      navigate('/rooms/' + encodeURIComponent(result.room.roomId))
     } catch (error) {
       setJoinError(error.message)
     } finally {
       setJoiningRoom(false)
     }
+  }
+
+  if (path.startsWith('/rooms/')) {
+    if (!authChecked) {
+      return <main className="workspace-page"><div className="workspace-state" role="status">Checking your session…</div></main>
+    }
+    const roomId = path.slice('/rooms/'.length)
+    if (!authUser) {
+      return (
+        <main className="workspace-page">
+          <div className="workspace-state">
+            <h1>Sign in to open this room</h1>
+            <button className="primary-button" type="button" onClick={() => { setReturnTo(path); navigate('/login') }}>Sign in</button>
+            <button className="secondary-button" type="button" onClick={() => navigate('/')}>Back to home</button>
+          </div>
+        </main>
+      )
+    }
+    return <InterviewRoomPage key={roomId} roomId={roomId} onLeave={() => navigate('/')} onSignIn={() => {
+      setAuthUser(null)
+      setReturnTo(path)
+      navigate('/login')
+    }} />
   }
 
   return (
@@ -180,11 +208,11 @@ function App() {
                 <div><span className="line-no">12</span><span>{'}'}</span></div>
                 <div className="cursor-row"><span className="line-no">13</span><span className="cursor" /><span className="cursor-tag">Maya</span></div>
               </div>
-              <div className="editor-status"><span>⌘ &nbsp;JavaScript</span><span>Synced <b>●</b></span></div>
+              <div className="editor-status"><span>⌘ &nbsp;JavaScript</span><span>Preview <b>●</b></span></div>
             </div>
           </div>
           <div className="chat-float"><span className="chat-avatar">J</span><div><span className="chat-name">Jordan</span><p>What if we track the complement?</p></div><span className="chat-time">now</span></div>
-          <div className="floating-note"><span>✦</span> Live collaboration</div>
+          <div className="floating-note"><span>✦</span> Workspace preview</div>
         </div>
       </section>
 
@@ -228,7 +256,7 @@ function App() {
               </label>
               <button className="primary-button w-fit" type="submit" disabled={creatingRoom}>{creatingRoom ? 'Creating…' : 'Create room'} <span aria-hidden="true">↗</span></button>
               {createError && <p className="form-message error-message" role="alert">{createError}</p>}
-              {createdRoom && <div className="form-message success-message" aria-live="polite"><strong>Room created. Share this code:</strong><code>{createdRoom.roomId}</code><span>{createdRoom.roomName} · {createdRoom.programmingLanguage}</span></div>}
+              {createdRoom && <div className="form-message success-message" aria-live="polite"><strong>Room created. Share this code:</strong><code>{createdRoom.roomId}</code><span>{createdRoom.roomName} · {createdRoom.programmingLanguage}</span><button className="auth-link self-start" type="button" onClick={() => navigate('/rooms/' + encodeURIComponent(createdRoom.roomId))}>Open interview room →</button></div>}
             </form>
             <form className="room-form-card" onSubmit={handleJoinRoom}>
               <h3>Join an interview room</h3>
