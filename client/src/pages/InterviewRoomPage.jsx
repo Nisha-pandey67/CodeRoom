@@ -95,7 +95,7 @@ export default function InterviewRoomPage({ roomId, onLeave, onSignIn }) {
           <div className="workspace-grid">
             <section className="workspace-editor">
               <div className="workspace-toolbar">
-                <div><h2>Code editor</h2><p>Local editing · Changes are not synced or saved.</p></div>
+                <div><h2>Code editor</h2><p>Local Yjs document · Changes are not synced or saved.</p></div>
                 <label>Language
                   <select value={language} onChange={(event) => setLanguage(event.target.value)}>
                     {languages.map((item) => <option key={item}>{item}</option>)}
@@ -103,7 +103,7 @@ export default function InterviewRoomPage({ roomId, onLeave, onSignIn }) {
                 </label>
               </div>
               <Suspense fallback={<div className="monaco-host editor-loading" role="status">Loading editor…</div>}>
-                <CodeEditor language={language} />
+                <CodeEditor roomId={roomId} language={language} />
               </Suspense>
             </section>
             <aside className="workspace-participants">

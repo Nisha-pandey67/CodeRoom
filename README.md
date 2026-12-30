@@ -45,7 +45,9 @@ The backend responds to GET /api/health with a small JSON status. Check it direc
 
 After signing in, create a room and choose Open interview room, or enter a room ID in the join form. The workspace is also available at /rooms/:roomId. It displays the room details and recorded participants alongside a Monaco editor.
 
-The editor runs in the browser. Changes and language selections are local to the open workspace and are discarded when you leave or refresh. Live synchronization, chat, session replay, and code execution are not available yet.
+The editor runs in the browser and uses a local Yjs document bound to Monaco. Changing languages preserves the current text. Changes and language selections are local to the open workspace and are discarded when you leave or refresh. Live synchronization, chat, session replay, and code execution are not available yet.
+
+Run the local document tests with npm test --workspace=client.
 
 Authentication uses an HTTP-only cookie, so the JWT is not stored in browser JavaScript storage.
 Registration requires a 15-character passphrase (no character-mix rules) and bcrypt limits passwords to 72 UTF-8 bytes. Login and registration have separate per-process IP limits. State-changing requests must send a trusted Origin or Referer header; SameSite=Lax is also set as defense in depth.
@@ -62,4 +64,4 @@ Registration requires a 15-character passphrase (no character-mix rules) and bcr
 
 ## Current scope
 
-Authentication, MongoDB-backed interview rooms, and a local Monaco editor are available. Live code synchronization, chat, Socket.io, and Yjs are not implemented yet.
+Authentication, MongoDB-backed interview rooms, and a local Monaco editor with Yjs are available. Live code synchronization, chat, and Socket.IO are not implemented yet.
