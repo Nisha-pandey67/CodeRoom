@@ -95,7 +95,7 @@ export default function InterviewRoomPage({ roomId, onLeave, onSignIn }) {
           <div className="workspace-grid">
             <section className="workspace-editor">
               <div className="workspace-toolbar">
-                <div><h2>Code editor</h2><p>Local Yjs document · Changes are not synced or saved.</p></div>
+                <div><h2>Code editor</h2><p>Changes are saved automatically.</p></div>
                 <label>Language
                   <select value={language} onChange={(event) => setLanguage(event.target.value)}>
                     {languages.map((item) => <option key={item}>{item}</option>)}

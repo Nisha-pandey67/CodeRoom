@@ -2,27 +2,25 @@ import { randomUUID } from 'node:crypto'
 import Room, { PROGRAMMING_LANGUAGES } from '../models/Room.js'
 import { asyncHandler } from '../middleware/asyncHandler.js'
 
+
 export const createRoom = asyncHandler(async (request, response) => {
   const room = await Room.create({
     roomId: randomUUID(),
     roomName: request.body.roomName,
     creatorName: request.user.name,
+    creatorId: request.user._id,
+    memberIds: [request.user._id],
+    legacy: false,
     participants: [request.user.name],
     programmingLanguage: request.body.programmingLanguage || 'JavaScript',
     status: 'active',
   })
 
-  response.status(201).json({ room })
+response.status(201).json({ room })
 })
 
 export const getRoom = asyncHandler(async (request, response) => {
-  const room = await Room.findOne({ roomId: request.params.roomId })
-
-  if (!room) {
-    return response.status(404).json({ message: 'Room not found.' })
-  }
-
-  response.json({ room })
+  response.json({ room: request.room })
 })
 
 export const joinRoom = asyncHandler(async (request, response) => {

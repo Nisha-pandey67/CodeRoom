@@ -1,3 +1,4 @@
+
 import mongoose from 'mongoose'
 
 export const PROGRAMMING_LANGUAGES = [
@@ -10,6 +11,30 @@ export const PROGRAMMING_LANGUAGES = [
   'Rust',
   'SQL',
 ]
+
+const invitationSchema = new mongoose.Schema({
+  invitationId: {
+    type: String,
+    required: true,
+  },
+  tokenHash: {
+    type: String,
+    required: true,
+  },
+  expiresAt: {
+    type: Date,
+    required: true,
+  },
+  userId: {
+    type: mongoose.Schema.Types.ObjectId,
+    ref: 'User',
+    default: undefined,
+  },
+  createdAt: {
+    type: Date,
+    default: Date.now,
+  },
+}, { _id: false })
 
 const roomSchema = new mongoose.Schema({
   roomId: {
@@ -30,6 +55,26 @@ const roomSchema = new mongoose.Schema({
     trim: true,
     minlength: 2,
     maxlength: 60,
+  },
+  creatorId: {
+    type: mongoose.Schema.Types.ObjectId,
+    ref: 'User',
+    default: undefined,
+  },
+  memberIds: {
+    type: [{
+      type: mongoose.Schema.Types.ObjectId,
+      ref: 'User',
+    }],
+    default: [],
+  },
+  invitations: {
+    type: [invitationSchema],
+    default: [],
+  },
+  legacy: {
+    type: Boolean,
+    default: true,
   },
   participants: {
     type: [String],

@@ -1,3 +1,4 @@
+
 import assert from 'node:assert/strict'
 import { after, before, test } from 'node:test'
 import app from '../src/app.js'
@@ -13,7 +14,11 @@ before(async () => {
 })
 
 after(async () => {
-  if (server) await new Promise((resolve, reject) => server.close((error) => error ? reject(error) : resolve()))
+  if (server) {
+    await new Promise((resolve, reject) =>
+      server.close((error) => error ? reject(error) : resolve()),
+    )
+  }
 })
 
 test('health endpoint reports the database as disconnected when no connection exists', async () => {
@@ -28,8 +33,14 @@ test('health endpoint reports the database as disconnected when no connection ex
 test('room creation validates its room name and language', async () => {
   const response = await fetch(baseUrl + '/api/rooms', {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json', Origin: 'http://localhost:5173' },
-    body: JSON.stringify({ roomName: 'x', programmingLanguage: 'Cobol' }),
+    headers: {
+      'Content-Type': 'application/json',
+      Origin: 'http://localhost:5173',
+    },
+    body: JSON.stringify({
+      roomName: 'x',
+      programmingLanguage: 'Cobol',
+    }),
   })
   const result = await response.json()
 
@@ -38,10 +49,15 @@ test('room creation validates its room name and language', async () => {
   assert.equal(result.details.length, 2)
 })
 
-test('room creation and joining require an authenticated session', async () => {
+test('room creation and invitation operations require authentication', async () => {
+  const headers = {
+    'Content-Type': 'application/json',
+    Origin: 'http://localhost:5173',
+  }
+
   const createResponse = await fetch(baseUrl + '/api/rooms', {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json', Origin: 'http://localhost:5173' },
+    headers,
     body: JSON.stringify({ roomName: 'Pairing session' }),
   })
   const createResult = await createResponse.json()
@@ -50,24 +66,45 @@ test('room creation and joining require an authenticated session', async () => {
   assert.match(createResult.message, /sign in/i)
 
   const roomId = '72b6a68d-aa45-4b35-9b56-06e2f4c3e01a'
-  const joinResponse = await fetch(baseUrl + '/api/rooms/' + roomId + '/join', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json', Origin: 'http://localhost:5173' },
-    body: JSON.stringify({}),
-  })
-  assert.equal(joinResponse.status, 401)
+
+  const invitationResponse = await fetch(
+    baseUrl + '/api/rooms/' + roomId + '/invitations',
+    {
+      method: 'POST',
+      headers,
+    },
+  )
+
+  assert.equal(invitationResponse.status, 401)
+
+  const redeemResponse = await fetch(
+    baseUrl + '/api/rooms/' + roomId + '/invitations/redeem',
+    {
+      method: 'POST',
+      headers,
+      body: JSON.stringify({ token: 'invalid-test-token' }),
+    },
+  )
+
+  assert.equal(redeemResponse.status, 401)
 })
 
 test('room IDs are validated before access checks', async () => {
   const badIdResponse = await fetch(baseUrl + '/api/rooms/not-a-room-id')
   assert.equal(badIdResponse.status, 400)
 
-  const badNameResponse = await fetch(baseUrl + '/api/rooms/72b6a68d-aa45-4b35-9b56-06e2f4c3e01a/join', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json', Origin: 'http://localhost:5173' },
-    body: JSON.stringify({ participantName: ' ' }),
-  })
-  assert.equal(badNameResponse.status, 401)
+  const badInvitationIdResponse = await fetch(
+    baseUrl + '/api/rooms/not-a-room-id/invitations',
+    {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Origin: 'http://localhost:5173',
+      },
+    },
+  )
+
+  assert.equal(badInvitationIdResponse.status, 400)
 })
 
 test('room model supplies the default participants, language, date, and status', async () => {
@@ -79,6 +116,7 @@ test('room model supplies the default participants, language, date, and status',
   })
 
   await room.validate()
+
   assert.deepEqual(room.participants, ['Alex'])
   assert.equal(room.programmingLanguage, 'JavaScript')
   assert.equal(room.status, 'active')
