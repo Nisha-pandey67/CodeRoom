@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from 'react'
 import * as Y from 'yjs'
 import * as monaco from 'monaco-editor/esm/vs/editor/editor.api'
 import { MonacoBinding } from 'y-monaco'
+import { io } from 'socket.io-client'
 
 import 'monaco-editor/esm/vs/basic-languages/javascript/javascript.contribution'
 import 'monaco-editor/esm/vs/basic-languages/typescript/typescript.contribution'
@@ -105,13 +106,18 @@ export default function CodeEditor({ language, roomId }) {
     let instance
     let model
     let binding
+    let socket
+    let roomJoined = false
     let updateHandler
+    let remoteUpdateHandler
+    let connectHandler
+    let disconnectHandler
+    let connectErrorHandler
 
     async function initializeEditor() {
       try {
         setSaveStatus('Loading saved code...')
 
-        // Load the previously saved Yjs document.
         const response = await fetch(
           '/api/rooms/' + encodeURIComponent(roomId) + '/document',
           {
@@ -135,13 +141,11 @@ export default function CodeEditor({ language, roomId }) {
         doc = new Y.Doc()
         const text = doc.getText('code')
 
-        // Restore the saved document before opening the editor.
         Y.applyUpdate(doc, decodeUpdate(result.update))
 
         const definition =
           editorLanguages[currentLanguage.current] || editorLanguages.JavaScript
 
-        // Only create starter code when this room has never been saved.
         const isNewDocument = result.revision === 0 && text.length === 0
 
         if (isNewDocument) {
@@ -168,15 +172,111 @@ export default function CodeEditor({ language, roomId }) {
         binding = new MonacoBinding(text, model, new Set([instance]))
         editor.current = instance
 
-        // Save document changes automatically.
-        updateHandler = () => {
-          clearTimeout(saveTimer)
+        // Connect to the authenticated Socket.IO server.
+        socket = io({
+          withCredentials: true,
+          autoConnect: false,
+        })
 
+        connectHandler = () => {
+          roomJoined = false
+          setSaveStatus('Connecting to live collaboration...')
+
+          socket.emit('room:join', roomId, (joinResult) => {
+            if (disposed) return
+
+            if (!joinResult?.ok) {
+              roomJoined = false
+              setSaveStatus('Live sync unavailable; changes still autosave.')
+              return
+            }
+
+            try {
+              // Merge the latest server state into this editor.
+              Y.applyUpdate(
+                doc,
+                decodeUpdate(joinResult.update),
+                socket,
+              )
+
+              roomJoined = true
+              setSaveStatus('Live collaboration connected')
+            } catch {
+              roomJoined = false
+              setSaveStatus('Live sync failed; changes still autosave.')
+            }
+          })
+        }
+
+        remoteUpdateHandler = (payload) => {
+          if (
+            disposed ||
+            !roomJoined ||
+            payload?.roomId !== roomId ||
+            typeof payload.update !== 'string'
+          ) {
+            return
+          }
+
+          try {
+            Y.applyUpdate(doc, decodeUpdate(payload.update), socket)
+          } catch {
+            setSaveStatus('Received an invalid update.')
+          }
+        }
+
+        disconnectHandler = () => {
+          roomJoined = false
+
+          if (!disposed) {
+            setSaveStatus('Live sync reconnecting; changes still autosave.')
+          }
+        }
+
+        connectErrorHandler = () => {
+          roomJoined = false
+
+          if (!disposed) {
+            setSaveStatus('Live sync unavailable; changes still autosave.')
+          }
+        }
+
+        socket.on('connect', connectHandler)
+        socket.on('document:update', remoteUpdateHandler)
+        socket.on('disconnect', disconnectHandler)
+        socket.on('connect_error', connectErrorHandler)
+
+        // Save local edits and send incremental Yjs updates.
+        updateHandler = (update, origin) => {
+          // Remote updates are already persisted by the server.
+          if (origin === socket) return
+
+          clearTimeout(saveTimer)
           setSaveStatus('Unsaved changes...')
 
+          if (socket.connected && roomJoined) {
+            socket.emit(
+              'document:update',
+              {
+                roomId,
+                update: encodeUpdate(update),
+              },
+              (saveResult) => {
+                if (disposed) return
+
+                if (!saveResult?.ok) {
+                  setSaveStatus(
+                    'Live update failed; retrying with autosave.',
+                  )
+                }
+              },
+            )
+          }
+
+          // Keep REST autosave as a persistence fallback.
           saveTimer = setTimeout(async () => {
             try {
-              const update = Y.encodeStateAsUpdate(doc)
+              const fullUpdate = Y.encodeStateAsUpdate(doc)
 
               const saveResponse = await fetch(
                 '/api/rooms/' + encodeURIComponent(roomId) + '/document',
@@ -187,7 +287,7 @@ export default function CodeEditor({ language, roomId }) {
                     'Content-Type': 'application/json',
                   },
                   body: JSON.stringify({
-                    update: encodeUpdate(update),
+                    update: encodeUpdate(fullUpdate),
                   }),
                   signal: controller.signal,
                 },
@@ -199,7 +299,7 @@ export default function CodeEditor({ language, roomId }) {
                 throw new Error(saveResult.message || 'Could not save code.')
               }
 
-              if (!disposed) {
+              if (!disposed && !roomJoined) {
                 setSaveStatus('All changes saved')
               }
             } catch (error) {
@@ -213,10 +313,12 @@ export default function CodeEditor({ language, roomId }) {
         doc.on('update', updateHandler)
 
         if (isNewDocument) {
-          updateHandler()
+          updateHandler(Y.encodeStateAsUpdate(doc), null)
         } else {
-          setSaveStatus('All changes saved')
+          setSaveStatus('Connecting to live collaboration...')
         }
+
+        socket.connect()
       } catch (error) {
         if (!disposed && error.name !== 'AbortError') {
           setSaveStatus('Error: ' + error.message)
@@ -233,6 +335,15 @@ export default function CodeEditor({ language, roomId }) {
 
       if (doc && updateHandler) {
         doc.off('update', updateHandler)
+      }
+
+      if (socket) {
+        if (connectHandler) socket.off('connect', connectHandler)
+        if (remoteUpdateHandler) socket.off('document:update', remoteUpdateHandler)
+        if (disconnectHandler) socket.off('disconnect', disconnectHandler)
+        if (connectErrorHandler) socket.off('connect_error', connectErrorHandler)
+
+        socket.disconnect()
       }
 
       binding?.destroy()

@@ -5,6 +5,7 @@ import { createServer } from 'node:http'
 import { Server } from 'socket.io'
 import app from './app.js'
 import { connectDatabase } from './config/database.js'
+import { configureSocketServer } from './socket/socketHandler.js'
 
 dotenv.config({ path: fileURLToPath(new URL('../../.env', import.meta.url)) })
 
@@ -21,13 +22,7 @@ const io = new Server(httpServer, {
   },
 })
 
-io.on('connection', (socket) => {
-  console.log('A client connected:', socket.id)
-
-  socket.on('disconnect', () => {
-    console.log('A client disconnected:', socket.id)
-  })
-})
+configureSocketServer(io)
 
 httpServer.listen(port, () => {
   console.log('CodeRoom API listening on port ' + port)
