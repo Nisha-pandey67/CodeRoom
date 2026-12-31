@@ -94,8 +94,74 @@ export default function CodeEditor({ language, roomId }) {
   const editor = useRef(null)
   const currentLanguage = useRef(language)
   const [saveStatus, setSaveStatus] = useState('Loading saved code...')
+const [isRunning, setIsRunning] = useState(false)
+const [output, setOutput] = useState('')
+const [stdin, setStdin] = useState('')
+const [executionStatus, setExecutionStatus] = useState('idle')
 
-  currentLanguage.current = language
+currentLanguage.current = language
+function handleClearOutput() {
+  setOutput('')
+  setExecutionStatus('idle')
+}
+  async function handleRunCode() {
+    if (!editor.current || isRunning) return
+
+    const code = editor.current.getValue()
+
+    setIsRunning(true)
+    setExecutionStatus('running')
+    setOutput('Running your code...')
+
+    try {
+      const response = await fetch(
+        '/api/execute/' + encodeURIComponent(roomId) + '/run',
+        {
+          method: 'POST',
+          credentials: 'same-origin',
+          headers: {
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify({
+            language,
+            code,
+            stdin,
+          }),
+        },
+      )
+
+      const result = await response.json()
+
+      if (!response.ok) {
+        throw new Error(result.message || 'Code execution failed.')
+      }
+
+      const compileOutput = result.compile
+        ? (result.compile.stderr || result.compile.output || '')
+        : ''
+
+      const runOutput = result.run
+        ? (result.run.stdout || '') +
+          (result.run.stderr || '')
+        : ''
+      const hasError =
+  Boolean(result.compile?.stderr) ||
+  Boolean(result.run?.stderr) ||
+  (result.run?.code !== 0 && result.run?.code !== undefined)
+
+setExecutionStatus(hasError ? 'error' : 'success')
+
+setOutput(
+  [compileOutput, runOutput].filter(Boolean).join('\n') ||
+    'Program executed successfully. No output.',
+)
+} catch (error) {
+  setExecutionStatus('error')
+  setOutput('Error: ' + error.message)
+} finally {
+  setIsRunning(false)
+}
+  }
 
   useEffect(() => {
     const controller = new AbortController()
@@ -377,7 +443,129 @@ export default function CodeEditor({ language, roomId }) {
         {saveStatus}
       </div>
 
-      <div className="monaco-host" ref={container} />
+ 
+<div
+  style={{
+    display: 'flex',
+    gap: '10px',
+    padding: '10px 12px',
+    background: '#171923',
+    borderBottom: '1px solid #303044',
+  }}
+>
+  <button
+    onClick={handleRunCode}
+    disabled={isRunning}
+    style={{
+      background: isRunning ? '#555' : '#7c3aed',
+      color: '#fff',
+      border: 'none',
+      borderRadius: '6px',
+      padding: '9px 20px',
+      cursor: isRunning ? 'not-allowed' : 'pointer',
+      fontWeight: '600',
+    }}
+  >
+    {isRunning ? 'Running...' : '▶ Run Code'}
+  </button>
+
+  <button
+    onClick={handleClearOutput}
+    disabled={isRunning}
+    style={{
+      background: '#303044',
+      color: '#fff',
+      border: '1px solid #45455a',
+      borderRadius: '6px',
+      padding: '9px 20px',
+      cursor: isRunning ? 'not-allowed' : 'pointer',
+    }}
+  >
+    Clear Output
+  </button>
+</div>
+<div className="monaco-host" ref={container} />
+<div style={{ padding: '12px', background: '#11131c' }}>
+  <label
+    style={{
+      display: 'block',
+      color: '#aaa',
+      fontSize: '12px',
+      marginBottom: '6px',
+    }}
+  >
+    Custom Input (stdin)
+  </label>
+
+  <textarea
+    value={stdin}
+    onChange={(event) => setStdin(event.target.value)}
+    placeholder="Enter input for your program..."
+    rows={3}
+    style={{
+      width: '100%',
+      boxSizing: 'border-box',
+      background: '#1b1d29',
+      color: '#fff',
+      border: '1px solid #39394d',
+      borderRadius: '6px',
+      padding: '10px',
+      resize: 'vertical',
+    }}
+  />
+<div
+  style={{
+    display: 'flex',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    marginTop: '12px',
+    marginBottom: '8px',
+  }}
+>
+  <span style={{ color: '#aaa', fontSize: '12px' }}>
+    OUTPUT
+  </span>
+  <span
+  style={{
+    fontSize: '12px',
+    fontWeight: '600',
+    color:
+      executionStatus === 'success'
+        ? '#4ade80'
+        : executionStatus === 'error'
+          ? '#f87171'
+          : executionStatus === 'running'
+            ? '#facc15'
+            : '#aaa',
+  }}
+>
+  {executionStatus === 'success'
+    ? '● SUCCESS'
+    : executionStatus === 'error'
+      ? '● ERROR'
+      : executionStatus === 'running'
+        ? '● RUNNING'
+        : '● READY'}
+</span>
+</div>
+
+  <pre
+    style={{
+      minHeight: '55px',
+      maxHeight: '220px',
+      overflow: 'auto',
+      whiteSpace: 'pre-wrap',
+      overflowWrap: 'anywhere',
+      background: '#090b12',
+      color: '#d4d4d8',
+      padding: '12px',
+      borderRadius: '6px',
+      fontSize: '13px',
+    }}
+  >
+    {output || 'Your program output will appear here.'}
+  </pre>
+</div>
     </div>
   )
 }

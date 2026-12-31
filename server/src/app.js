@@ -2,6 +2,7 @@ import express from 'express'
 import mongoose from 'mongoose'
 import authRoutes from './routes/authRoutes.js'
 import roomRoutes from './routes/roomRoutes.js'
+import codeExecutionRoutes from './routes/codeExecutionRoutes.js'
 import { errorHandler } from './middleware/errorHandler.js'
 
 const app = express()
@@ -18,6 +19,7 @@ app.get('/api/health', (_request, response) => {
 
 app.use('/api/auth', authRoutes)
 app.use('/api/rooms', roomRoutes)
+app.use('/api/execute', codeExecutionRoutes)
 app.use(errorHandler)
 
 export default app
