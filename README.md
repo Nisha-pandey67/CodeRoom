@@ -43,14 +43,32 @@ The backend responds to GET /api/health with a small JSON status. Check it direc
 
 ## Interview workspace
 
-After signing in, create a room and choose Open interview room, or enter a room ID in the join form. The workspace is also available at /rooms/:roomId. It displays the room details and recorded participants alongside a Monaco editor.
+After signing in, create a room and choose Open interview room, or enter a room ID to join an existing room.
 
-The editor runs in the browser and uses a local Yjs document bound to Monaco. Changing languages preserves the current text. Changes and language selections are local to the open workspace and are discarded when you leave or refresh. Live synchronization, chat, session replay, and code execution are not available yet.
+The workspace includes:
+- Monaco code editor with syntax highlighting.
+- Real-time collaborative editing using Yjs and Socket.IO.
+- Multiple programming language support.
+- Synchronization of code changes between connected participants.
+- Code execution with output display and custom standard input.
 
-Run the local document tests with npm test --workspace=client.
+## Code execution
 
-Authentication uses an HTTP-only cookie, so the JWT is not stored in browser JavaScript storage.
-Registration requires a 15-character passphrase (no character-mix rules) and bcrypt limits passwords to 72 UTF-8 bytes. Login and registration have separate per-process IP limits. State-changing requests must send a trusted Origin or Referer header; SameSite=Lax is also set as defense in depth.
+CodeRoom uses Piston as its code execution engine.
+
+Supported languages:
+- JavaScript
+- TypeScript
+- Python
+- Java
+- C++
+- Go
+- Rust
+- SQL
+
+A local Piston service must be running at http://127.0.0.1:2000 for code execution.
+
+Code execution is intended for local development and demonstration. Public deployment requires additional sandbox security and resource isolation.
 
 ## Run backend checks
 
@@ -62,6 +80,11 @@ Registration requires a 15-character passphrase (no character-mix rules) and bcr
 - server/ contains the Express app and its startup entry point.
 - The root package.json defines npm workspaces and commands to run both apps.
 
+
 ## Current scope
 
-Authentication, MongoDB-backed interview rooms, and a local Monaco editor with Yjs are available. Live code synchronization, chat, and Socket.IO are not implemented yet.
+CodeRoom provides user authentication, MongoDB-backed interview rooms, real-time collaborative code editing, and multi-language code execution through Piston.
+
+The application uses React, Vite, Express, MongoDB, Socket.IO, Yjs, Monaco Editor, and Piston.
+
+Chat and session replay are not currently implemented.
