@@ -1,62 +1,38 @@
 # CodeRoom
 
-CodeRoom is a collaborative technical interview workspace built with React + Vite and an Express API.
+**A Real-Time Collaborative Coding Environment for Technical Interviews**
 
-## Requirements
+CodeRoom is a full-stack MERN application designed to provide an interactive environment for collaborative coding and technical interview practice. Users can create coding rooms, invite participants, edit code together in real time, and execute programs in multiple programming languages.
 
-- Node.js 20.19+ or 22.12+
-- npm (included with Node.js)
-- Git
+## Key Features
 
-## Run locally
+- **User Authentication:** Registration, login and logout with secure session cookies.
+- **Interview Rooms:** Create and access dedicated coding rooms.
+- **Invitation Management:** Create, revoke and redeem room invitations.
+- **Access Control:** Room details and document access are restricted to authorized members.
+- **Collaborative Code Editor:** Monaco Editor integrated with Yjs and Socket.IO for real-time code synchronization.
+- **Multi-Language Support:** Write and execute code in eight programming languages.
+- **Code Execution:** Execute programs using the Piston execution engine.
+- **Standard Input and Output:** Provide custom input and view execution results.
+- **Document Persistence:** Store and restore collaborative Yjs document state using MongoDB.
 
-From the project root, install the workspace dependencies once:
+## Technology Stack
 
-    npm install
+| Layer | Technologies |
+|---|---|
+| Frontend | React 19, Vite |
+| Styling | Tailwind CSS |
+| Backend | Node.js, Express.js |
+| Database | MongoDB, Mongoose |
+| Real-Time Communication | Socket.IO |
+| Collaborative Editing | Yjs, y-monaco |
+| Code Editor | Monaco Editor |
+| Authentication | JWT, bcryptjs, HTTP-only cookies |
+| Code Execution | Piston |
+| Testing | Node.js Test Runner |
 
-Start the frontend and backend together:
+## Supported Programming Languages
 
-    npm run dev
-
-Open the Vite URL shown in the terminal (normally http://localhost:5173). The API listens on http://localhost:4000.
-
-## MongoDB setup
-
-The API uses Mongoose. Copy .env.example to .env in the project root. Set MONGODB_URI to your local MongoDB URI or private Atlas connection string. Set JWT_SECRET to a random value at least 32 characters long. In production, set CLIENT_ORIGIN to the exact frontend origin. Local development accepts http://localhost:5173 and http://127.0.0.1:5173 by default. Keep .env private; it is ignored by Git. Do not paste connection strings or secrets into source files or chat.
-
-Without a reachable database, the API still starts. GET /api/health reports database: disconnected, and room operations return HTTP 503 until MongoDB connects.
-
-You can also start either app separately with npm run dev:client or npm run dev:server.
-
-## Health check
-
-The backend responds to GET /api/health with a small JSON status. Check it directly at http://localhost:4000/api/health, or through the Vite development proxy at http://localhost:5173/api/health.
-
-## Room API
-
-- POST /api/auth/register with JSON { "name": "Alex", "email": "alex@example.com", "password": "a private password" } creates an account and signs it in.
-- POST /api/auth/login signs in with email and password.
-- GET /api/auth/me returns the signed-in profile; POST /api/auth/logout clears the session cookie.
-- POST /api/rooms with JSON { "roomName": "Pairing session", "programmingLanguage": "JavaScript" } creates a room for the signed-in user.
-- GET /api/rooms/:roomId returns room details to signed-in users.
-- POST /api/rooms/:roomId/join adds the signed-in user to the room.
-
-## Interview workspace
-
-After signing in, create a room and choose Open interview room, or enter a room ID to join an existing room.
-
-The workspace includes:
-- Monaco code editor with syntax highlighting.
-- Real-time collaborative editing using Yjs and Socket.IO.
-- Multiple programming language support.
-- Synchronization of code changes between connected participants.
-- Code execution with output display and custom standard input.
-
-## Code execution
-
-CodeRoom uses Piston as its code execution engine.
-
-Supported languages:
 - JavaScript
 - TypeScript
 - Python
@@ -66,25 +42,151 @@ Supported languages:
 - Rust
 - SQL
 
-A local Piston service must be running at http://127.0.0.1:2000 for code execution.
+## Application Architecture
 
-Code execution is intended for local development and demonstration. Public deployment requires additional sandbox security and resource isolation.
+CodeRoom follows a client-server architecture.
 
-## Run backend checks
+1. The React frontend provides the user interface and coding workspace.
+2. The Express backend handles authentication, room management, invitations and document APIs.
+3. MongoDB stores user accounts, room information and persisted collaborative document state.
+4. Socket.IO provides real-time communication between connected participants.
+5. Yjs manages collaborative document updates.
+6. Monaco Editor provides the code-editing interface.
+7. Piston handles program execution.
 
-    npm test --workspace=server
+## Getting Started
 
-## Project layout
+### Prerequisites
 
-- client/ contains the Vite application, React page, and Tailwind styling.
-- server/ contains the Express app and its startup entry point.
-- The root package.json defines npm workspaces and commands to run both apps.
+- Node.js 20.19+ or 22.12+
+- npm
+- MongoDB (local installation or MongoDB Atlas)
+- Git
 
+### 1. Clone the repository
 
-## Current scope
+```bash
+git clone https://github.com/Nisha-pandey67/CodeRoom.git
+cd CodeRoom
+```
 
-CodeRoom provides user authentication, MongoDB-backed interview rooms, real-time collaborative code editing, and multi-language code execution through Piston.
+### 2. Install dependencies
 
-The application uses React, Vite, Express, MongoDB, Socket.IO, Yjs, Monaco Editor, and Piston.
+```bash
+npm install
+```
 
-Chat and session replay are not currently implemented.
+### 3. Configure environment variables
+
+Create a `.env` file in the project root using `.env.example` as a reference.
+
+Configure the required values:
+
+```env
+MONGODB_URI=your_mongodb_connection_string
+JWT_SECRET=your_secret_at_least_32_characters_long
+CLIENT_ORIGIN=http://localhost:5173
+PORT=4000
+```
+
+Keep your actual credentials private. Never commit the `.env` file.
+
+### 4. Start the application
+
+```bash
+npm run dev
+```
+
+The frontend normally runs at:
+
+`http://localhost:5173`
+
+The backend runs at:
+
+`http://localhost:4000`
+
+### 5. Verify backend health
+
+Open:
+
+`http://localhost:4000/api/health`
+
+The health endpoint reports the API and database connection status.
+
+## Code Execution Setup
+
+CodeRoom uses Piston as its code execution engine.
+
+For local execution, a Piston service must be available at:
+
+`http://127.0.0.1:2000`
+
+The execution feature depends on the availability of this service and its supported language runtimes.
+
+**Note:** The local execution setup is intended for development and demonstration. A public deployment requires additional sandbox isolation, resource restrictions and security hardening.
+
+## Testing
+
+Run backend tests from the project root:
+
+```bash
+npm test --workspace=server
+```
+
+Build the frontend:
+
+```bash
+npm run build --workspace=client
+```
+
+## Project Structure
+
+```text
+CodeRoom/
+│
+├── client/
+│   ├── src/
+│   │   ├── components/
+│   │   └── ...
+│   └── package.json
+│
+├── server/
+│   ├── src/
+│   │   ├── config/
+│   │   ├── controllers/
+│   │   ├── middleware/
+│   │   ├── models/
+│   │   ├── routes/
+│   │   ├── services/
+│   │   └── socket/
+│   ├── test/
+│   └── package.json
+│
+├── .env.example
+├── package.json
+└── README.md
+```
+
+## Current Scope and Limitations
+
+- Code execution requires a running Piston service.
+- The application is designed as a development and demonstration project, not a hardened public code-execution platform.
+- Real-time collaboration depends on the backend Socket.IO service and an active network connection.
+- Features such as chat and session replay are outside the current scope.
+
+## Future Improvements
+
+- Cloud deployment with secure execution infrastructure.
+- Enhanced collaborative interview tools.
+- Session history and code revision tracking.
+- Additional automated integration and end-to-end tests.
+
+## Author
+
+**Nisha Kumari**
+
+GitHub: https://github.com/Nisha-pandey67
+
+---
+
+*CodeRoom — Collaborate, Code and Learn Together.*
